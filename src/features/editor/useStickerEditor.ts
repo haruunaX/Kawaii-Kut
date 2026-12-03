@@ -19,7 +19,10 @@ export function useStickerEditor(containerRef: RefObject<HTMLDivElement | null>)
     const ed = new StickerEditor(el)
     setEditor(ed)
 
-    const fit = () => ed.resize(container.clientWidth)
+    const fit = () => {
+      // skip while hidden (e.g. the gallery is showing) so the canvas never collapses to 0px
+      if (container.clientWidth > 0) ed.resize(container.clientWidth)
+    }
     fit()
     const observer = new ResizeObserver(fit)
     observer.observe(container)

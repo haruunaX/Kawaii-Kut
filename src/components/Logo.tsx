@@ -65,7 +65,7 @@ export function Logo({ size = 40, showWordmark = false, className }: LogoProps) 
       <LogoMark size={size} />
       {showWordmark && (
         <span
-          className="font-bold tracking-wide text-pink-deep"
+          className="font-bold tracking-wide whitespace-nowrap text-pink-deep"
           style={{ fontSize: size * 0.62 }}
         >
           Kawaii Kut
