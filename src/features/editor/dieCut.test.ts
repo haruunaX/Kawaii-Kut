@@ -67,7 +67,7 @@ describe('dieCutMask', () => {
     expect(m.length).toBe(w * w)
     expect(m[r * w + 0]).toBe(1)
     expect(m[r * w + (w - 1)]).toBe(1)
-    expect(m[0 * w + r]).toBe(1)
+    expect(m[r]).toBe(1)
     expect(m[(w - 1) * w + r]).toBe(1)
   })
 
