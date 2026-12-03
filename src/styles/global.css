@@ -1,0 +1,26 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+/* Kawaii Kut theme: use as bg-pink, text-ink, font-sans, etc. */
+@theme {
+  --font-sans: 'Fredoka', system-ui, sans-serif;
+
+  --color-pink: #ffb7d5;
+  --color-pink-deep: #ff7eb6;
+  --color-mint: #b8f2e6;
+  --color-lavender: #d9c8ff;
+  --color-cream: #fff8f0;
+  --color-ink: #3b2f4a;
+  --color-ink-soft: #7a6b8a;
+  --color-peel: #e9e2f0;
+}
+
+@layer base {
+  body {
+    @apply min-h-screen bg-cream font-sans text-ink antialiased;
+  }
+
+  button {
+    @apply cursor-pointer;
+  }
+}
