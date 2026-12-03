@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BORDER_SIZES, dieCutMask, maskBounds } from './dieCut'
+import { BORDER_SIZES, dieCutMask, dieCutReach, maskBounds } from './dieCut'
 
 function blank(w: number, h: number) {
   return new Uint8ClampedArray(w * h)
@@ -97,5 +97,21 @@ describe('maskBounds', () => {
 describe('BORDER_SIZES', () => {
   it('matches the spec', () => {
     expect(BORDER_SIZES).toEqual({ thin: 8, medium: 14, thick: 22 })
+  })
+})
+
+describe('dieCutReach', () => {
+  it('pads enough that a dot gets a round border', () => {
+    const r = 10
+    const reach = dieCutReach(r)
+    const w = 2 * reach + 3
+    const c = Math.floor(w / 2)
+    const a = new Uint8ClampedArray(w * w)
+    a[c * w + c] = 255
+    const m = dieCutMask(a, w, w, r)
+    expect(m[c * w + c + r]).toBe(1) // on the ring
+    const d = Math.ceil(r * 0.85) // diagonal point ~1.2r away
+    expect(m[(c + d) * w + (c + d)]).toBe(0)
+    expect(m[0]).toBe(0) // corners stay transparent
   })
 })

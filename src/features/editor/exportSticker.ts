@@ -1,5 +1,5 @@
 import { StaticCanvas } from 'fabric'
-import { BORDER_SIZES, type BorderSize, dieCutMask, maskBounds } from './dieCut'
+import { BORDER_SIZES, type BorderSize, dieCutMask, dieCutReach, maskBounds } from './dieCut'
 import { reviveObjects } from './serialize'
 import { ARTBOARD, type StickerDoc } from './StickerEditor'
 
@@ -23,7 +23,7 @@ export async function exportSticker(
 
   const art = render(scale)
   const radius = border.enabled ? Math.round(BORDER_SIZES[border.size] * scale) : 0
-  const pad = radius + Math.ceil(MARGIN * scale)
+  const pad = dieCutReach(radius) + Math.ceil(MARGIN * scale)
   const w = art.width + pad * 2
   const h = art.height + pad * 2
 

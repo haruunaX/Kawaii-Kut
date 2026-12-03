@@ -44,6 +44,7 @@ function Shell() {
           initialSticker={session.sticker}
           onSaved={() => setDirty(false)}
           onDirtyChange={onDirtyChange}
+          active={view === 'create'}
         />
       </div>
 

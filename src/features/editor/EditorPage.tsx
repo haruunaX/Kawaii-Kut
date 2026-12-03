@@ -19,15 +19,17 @@ type EditorPageProps = {
   initialSticker?: StickerRecord
   onSaved: (record: StickerRecord) => void
   onDirtyChange: (dirty: boolean) => void
+  /** Whether the editor is the visible view (keyboard shortcuts only work then). */
+  active?: boolean
 }
 
 type MobileTab = 'elements' | 'tools' | 'preview'
 
 const sameBorder = (a: BorderSettings, b: BorderSettings) => a.enabled === b.enabled && a.size === b.size
 
-export function EditorPage({ initialSticker, onSaved, onDirtyChange }: EditorPageProps) {
+export function EditorPage({ initialSticker, onSaved, onDirtyChange, active = true }: EditorPageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const { editor, state } = useStickerEditor(containerRef)
+  const { editor, state } = useStickerEditor(containerRef, active)
   const toast = useToast()
 
   const [border, setBorder] = useState<BorderSettings>(initialSticker?.border ?? DEFAULT_BORDER)
@@ -47,7 +49,8 @@ export function EditorPage({ initialSticker, onSaved, onDirtyChange }: EditorPag
   const dirty = !!state?.dirty || !sameBorder(border, savedBorder)
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
 
-  const render = useCallback((scale: number) => editor!.renderArtboard(scale), [editor])
+  // save/download finish any text being typed first
+  const render = useCallback((scale: number) => editor!.renderArtboard(scale, { commitText: true }), [editor])
 
   const handleDownload = async () => {
     if (!editor) return

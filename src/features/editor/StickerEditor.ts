@@ -10,7 +10,7 @@ import {
 } from 'fabric'
 import type { StickerElement } from '../elements/catalog'
 import { createHistory, type History } from './history'
-import { type SerializedObject, reviveObjects, serializeObjects } from './serialize'
+import { STICKER_PROPS, type SerializedObject, reviveObjects } from './serialize'
 
 /** Logical artboard size in px. */
 export const ARTBOARD = 512
@@ -53,6 +53,8 @@ export class StickerEditor {
   private history: History<string>
   private savedSnapshot: string
   private restoring = false
+  /** Undo/redo/load run one at a time, in order. */
+  private queue: Promise<void> = Promise.resolve()
   private batching = false
   private listeners = new Set<() => void>()
   private state: EditorState = {
@@ -87,6 +89,10 @@ export class StickerEditor {
     })
     this.canvas.on('object:removed', () => this.snapshot())
     this.canvas.on('object:modified', () => this.snapshot())
+    // typing isn't an undo step until editing ends, but it is an unsaved change right away
+    this.canvas.on('text:changed', () =>
+      this.setState({ dirty: true, revision: this.state.revision + 1 }),
+    )
     this.canvas.on('selection:created', () => this.syncSelection())
     this.canvas.on('selection:updated', () => this.syncSelection())
     this.canvas.on('selection:cleared', () => this.syncSelection())
@@ -112,7 +118,15 @@ export class StickerEditor {
   }
 
   private toDoc(): StickerDoc {
-    return { version: 1, objects: serializeObjects(this.canvas.getObjects()) }
+    // canvas.toObject resolves positions of objects inside a multi-selection
+    const { objects } = this.canvas.toObject(STICKER_PROPS) as { objects: SerializedObject[] }
+    return { version: 1, objects }
+  }
+
+  private enqueue(run: () => Promise<void>): Promise<void> {
+    const next = this.queue.then(run, run)
+    this.queue = next.catch(() => {})
+    return next
   }
 
   /** Record the current artwork as an undo step. */
@@ -270,8 +284,9 @@ export class StickerEditor {
   async duplicateSelected() {
     const objs = this.activeObjects()
     if (!objs.length) return
-    const clones = await Promise.all(objs.map((o) => o.clone(['erasable'])))
+    // leave the multi-selection first so the originals (and clones) use canvas coordinates
     this.canvas.discardActiveObject()
+    const clones = await Promise.all(objs.map((o) => o.clone(STICKER_PROPS)))
     this.batch(() => {
       for (const c of clones) {
         c.set({ left: (c.left ?? 0) + 24, top: (c.top ?? 0) + 24 })
@@ -316,14 +331,18 @@ export class StickerEditor {
 
   // ---- history --------------------------------------------------------
 
-  async undo() {
-    const prev = this.history.undo()
-    if (prev !== null) await this.restore(prev)
+  undo(): Promise<void> {
+    return this.enqueue(async () => {
+      const prev = this.history.undo()
+      if (prev !== null) await this.restore(prev)
+    })
   }
 
-  async redo() {
-    const next = this.history.redo()
-    if (next !== null) await this.restore(next)
+  redo(): Promise<void> {
+    return this.enqueue(async () => {
+      const next = this.history.redo()
+      if (next !== null) await this.restore(next)
+    })
   }
 
   // ---- documents ------------------------------------------------------
@@ -333,11 +352,13 @@ export class StickerEditor {
   }
 
   /** Replace the artwork with a saved sticker (or a blank one) and start fresh history. */
-  async loadDoc(doc: StickerDoc = EMPTY_DOC) {
-    const json = JSON.stringify(doc)
-    this.history.reset(json)
-    this.savedSnapshot = json
-    await this.restore(json)
+  loadDoc(doc: StickerDoc = EMPTY_DOC): Promise<void> {
+    return this.enqueue(async () => {
+      const json = JSON.stringify(doc)
+      this.history.reset(json)
+      this.savedSnapshot = json
+      await this.restore(json)
+    })
   }
 
   markSaved() {
@@ -345,10 +366,13 @@ export class StickerEditor {
     this.setState({ dirty: false })
   }
 
-  /** Render the artwork (no selection handles, transparent background) at `scale`. */
-  renderArtboard(scale: number): HTMLCanvasElement {
+  /**
+   * Render the artwork (no selection handles, transparent background) at `scale`.
+   * `commitText` finishes any text being typed first (for save/download; the preview leaves it alone).
+   */
+  renderArtboard(scale: number, opts: { commitText?: boolean } = {}): HTMLCanvasElement {
     const active = this.canvas.getActiveObject()
-    if (active instanceof IText && active.isEditing) active.exitEditing()
+    if (opts.commitText && active instanceof IText && active.isEditing) active.exitEditing()
     return this.canvas.toCanvasElement(scale)
   }
 

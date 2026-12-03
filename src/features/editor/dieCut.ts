@@ -103,6 +103,11 @@ function fillHoles(bin: Uint8Array, width: number, height: number) {
   for (let i = 0; i < bin.length; i++) if (!outside[i]) bin[i] = 1
 }
 
+/** How far (px) the border can reach beyond the artwork: pad export canvases by at least this. */
+export function dieCutReach(radius: number): number {
+  return radius + Math.round(radius / 2)
+}
+
 /**
  * Build the die-cut border shape from an artwork's alpha channel (one byte per pixel):
  * grow the silhouette by `radius`, smooth/merge nearby pieces, and fill enclosed holes.
@@ -117,7 +122,7 @@ export function dieCutMask(
   const solid = new Uint8Array(width * height)
   for (let i = 0; i < solid.length; i++) solid[i] = alpha[i] >= SOLID_ALPHA ? 1 : 0
 
-  const close = Math.round(radius / 2)
+  const close = dieCutReach(radius) - radius
   let mask = dilate(solid, width, height, radius + close)
   if (close > 0) mask = erode(mask, width, height, close)
   fillHoles(mask, width, height)
