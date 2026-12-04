@@ -15,13 +15,13 @@ export type StickerElement = {
   svg: string
 }
 
-export const CATEGORIES: { id: ElementCategory; label: string; emoji: string }[] = [
-  { id: 'faces', label: 'Faces', emoji: '😊' },
-  { id: 'animals', label: 'Animals', emoji: '🐰' },
-  { id: 'food', label: 'Food & Sweets', emoji: '🍩' },
-  { id: 'hearts-stars', label: 'Hearts & Stars', emoji: '💖' },
-  { id: 'nature', label: 'Nature', emoji: '🌈' },
-  { id: 'shapes', label: 'Shapes & Bubbles', emoji: '💬' },
+export const CATEGORIES: { id: ElementCategory; label: string }[] = [
+  { id: 'faces', label: 'Faces' },
+  { id: 'animals', label: 'Animals' },
+  { id: 'food', label: 'Food & Sweets' },
+  { id: 'hearts-stars', label: 'Hearts & Stars' },
+  { id: 'nature', label: 'Nature' },
+  { id: 'shapes', label: 'Shapes & Bubbles' },
 ]
 
 export const ELEMENTS: StickerElement[] = [

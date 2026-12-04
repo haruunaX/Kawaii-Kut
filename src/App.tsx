@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Logo } from './components/Logo'
+import { FloatingDoodles } from './components/motion/FloatingDoodles'
+import { LoadingScreen } from './components/motion/LoadingScreen'
 import { ToastProvider } from './components/Toast'
 import { EditorPage } from './features/editor/EditorPage'
 
@@ -7,6 +8,8 @@ const LEAVE_MESSAGE = 'Your sticker will be lost if you leave. Leave anyway?'
 
 function Shell() {
   const [hasContent, setHasContent] = useState(false)
+  const [ready, setReady] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!hasContent) return
@@ -19,14 +22,15 @@ function Shell() {
   }, [hasContent])
 
   const onHasContentChange = useCallback((has: boolean) => setHasContent(has), [])
+  const onReady = useCallback(() => setReady(true), [])
+  const onLoaded = useCallback(() => setLoading(false), [])
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="flex items-center px-4 py-2">
-        <Logo size={34} showWordmark />
-      </header>
-      <EditorPage onHasContentChange={onHasContentChange} />
-    </div>
+    <>
+      <FloatingDoodles />
+      <EditorPage onHasContentChange={onHasContentChange} onReady={onReady} />
+      {loading && <LoadingScreen ready={ready} onDone={onLoaded} />}
+    </>
   )
 }
 

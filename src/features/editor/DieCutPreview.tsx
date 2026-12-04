@@ -41,17 +41,30 @@ export function DieCutPreview({
   )
 
   return (
-    <section aria-label="Preview" className="flex flex-col gap-2 rounded-3xl bg-cream p-3 shadow-sm">
-      <h3 className="text-xs font-semibold tracking-wide text-ink-soft uppercase">Preview</h3>
-      <div className="flex aspect-square items-center justify-center p-2">
+    <section
+      aria-label="Preview"
+      className="flex flex-col gap-2 rounded-[28px] border-2 border-ink bg-white p-4 shadow-chunky"
+    >
+      <h3 className="font-display text-sm text-ink">Preview</h3>
+      <div
+        className="flex aspect-square items-center justify-center overflow-hidden rounded-2xl border-2 border-ink p-3"
+        style={{
+          backgroundColor: '#ffffff',
+          backgroundImage:
+            'conic-gradient(var(--color-peel) 25%, transparent 0 50%, var(--color-peel) 0 75%, transparent 0)',
+          backgroundSize: '16px 16px',
+        }}
+      >
         {url ? (
           <img
             src={url}
             alt="Sticker preview"
-            className="max-h-full max-w-full object-contain drop-shadow-[0_6px_10px_rgba(59,47,74,0.25)]"
+            className="max-h-full max-w-full object-contain drop-shadow-[0_6px_10px_rgba(74,53,64,0.25)]"
           />
         ) : (
-          <p className="text-center text-sm font-medium text-ink-soft">Add something cute! ✨</p>
+          <p className="rounded-full border-2 border-ink bg-white px-3 py-1 text-center text-sm font-semibold text-ink-soft">
+            Your sticker shows up here ✦
+          </p>
         )}
       </div>
     </section>
