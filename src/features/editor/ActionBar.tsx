@@ -1,4 +1,4 @@
-import { DownloadIcon, RedoIcon, SaveIcon, SparkleIcon, UndoIcon } from './icons'
+import { DownloadIcon, RedoIcon, SparkleIcon, UndoIcon } from './icons'
 import type { EditorState, StickerEditor } from './StickerEditor'
 
 const ghost =
@@ -9,13 +9,11 @@ const primary =
 export function ActionBar({
   editor,
   state,
-  onSave,
   onDownload,
   busy,
 }: {
   editor: StickerEditor
   state: EditorState
-  onSave: () => void
   onDownload: () => void
   busy?: boolean
 }) {
@@ -60,17 +58,6 @@ export function ActionBar({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={exportDisabled}
-          title={exportTitle}
-          aria-busy={busy || undefined}
-          onClick={onSave}
-          className={`${primary} bg-mint text-ink`}
-        >
-          <SaveIcon />
-          Save
-        </button>
         <button
           type="button"
           disabled={exportDisabled}
