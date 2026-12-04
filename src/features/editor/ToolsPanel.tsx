@@ -12,7 +12,7 @@ import {
   TextIcon,
   TrashIcon,
 } from './icons'
-import { BRUSH_SIZES, type BrushSize, type EditorState, type StickerEditor, type Tool } from './StickerEditor'
+import { BRUSH_MAX, BRUSH_MIN, type EditorState, type StickerEditor, type Tool } from './StickerEditor'
 
 const SWATCHES = ['#3b2f4a', '#ff7eb6', '#ffb7d5', '#b8f2e6', '#d9c8ff', '#ffffff', '#ffd56b', '#7ec8ff']
 
@@ -117,29 +117,15 @@ export function ToolsPanel({
       </Section>
 
       <Section title="Brush size">
-        <div className="grid grid-cols-4 gap-2">
-          {(Object.keys(BRUSH_SIZES) as BrushSize[]).map((size) => {
-            const active = state.brushSize === size
-            const px = BRUSH_SIZES[size]
-            return (
-              <button
-                key={size}
-                type="button"
-                aria-label={`Brush size ${size}`}
-                aria-pressed={active}
-                onClick={() => editor.setBrush({ size })}
-                className={`${pill(active)} flex-col gap-0.5 rounded-2xl py-1`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="rounded-full"
-                  style={{ width: px, height: px, backgroundColor: active ? '#ffffff' : state.brushColor }}
-                />
-                <span className="text-xs">{size}</span>
-              </button>
-            )
-          })}
-        </div>
+        <input
+          type="range"
+          aria-label="Brush size"
+          min={BRUSH_MIN}
+          max={BRUSH_MAX}
+          value={state.brushSize}
+          onChange={(e) => editor.setBrush({ size: Number(e.target.value) })}
+          className="w-full"
+        />
       </Section>
 
       <Section title="Selection">
