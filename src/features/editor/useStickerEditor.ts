@@ -21,7 +21,7 @@ export function useStickerEditor(containerRef: RefObject<HTMLDivElement | null>,
     setEditor(ed)
 
     const fit = () => {
-      // skip while hidden (e.g. the gallery is showing) so the canvas never collapses to 0px
+      // skip while hidden (e.g. a phone tab is showing) so the canvas never collapses to 0px
       if (container.clientWidth > 0) ed.resize(container.clientWidth)
     }
     fit()

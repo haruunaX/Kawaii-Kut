@@ -1,20 +1,22 @@
 /** Shared palette and helpers for the built-in element artwork (viewBox 0 0 100 100). */
 export const C = {
-  ink: '#3b2f4a',
-  white: '#ffffff',
-  cream: '#fff8f0',
-  pink: '#ffb7d5',
-  pinkDeep: '#ff7eb6',
-  mint: '#b8f2e6',
-  lavender: '#d9c8ff',
-  yellow: '#ffd56b',
-  blue: '#7ec8ff',
-  green: '#8fd694',
-  orange: '#ffb26b',
-  red: '#ff8a8a',
-  brown: '#c99a6b',
-  tan: '#f3c98b',
-  peach: '#ffd2a6',
+  // House palette (see src/styles/global.css): cocoa outlines, candy pastels.
+  ink: '#4A3540', // cocoa
+  white: '#FFFFFF',
+  cream: '#FFF4F8', // blush cream
+  pink: '#FF8FB8', // candy pink
+  pinkDeep: '#F2669B',
+  mint: '#A8E6CF',
+  lavender: '#C8B6FF',
+  yellow: '#FFE38A', // butter
+  blue: '#9ED8F5', // sky
+  // Supporting tones, softened to sit with the pastels above.
+  green: '#8FD9A8',
+  orange: '#FFB385',
+  red: '#FF7E8F',
+  brown: '#C99A80',
+  tan: '#F6D2A2',
+  peach: '#FFC4A3',
 } as const
 
 /** Outline attributes used by every element. */

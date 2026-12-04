@@ -1,38 +1,38 @@
+import { DownloadIcon } from './icons'
 import { Logo } from './Logo'
-
-export type View = 'create' | 'gallery'
+import { Mascot, type MascotMood } from './motion/Mascot'
+import { PressButton } from './motion/PressButton'
 
 type AppHeaderProps = {
-  view: View
-  onChange: (view: View) => void
+  mood: MascotMood
+  onDownload: () => void
+  downloadDisabled: boolean
+  busy: boolean
 }
 
-const TABS: { id: View; label: string }[] = [
-  { id: 'create', label: 'Create' },
-  { id: 'gallery', label: 'My Stickers' },
-]
-
-export function AppHeader({ view, onChange }: AppHeaderProps) {
+/** Logo, Kutie and the big Download button. */
+export function AppHeader({ mood, onDownload, downloadDisabled, busy }: AppHeaderProps) {
   return (
-    <header className="flex items-center justify-between gap-3 border-b-2 border-pink/40 bg-white/70 px-4 py-2 backdrop-blur sm:px-6">
-      <Logo size={34} showWordmark className="shrink-0" />
-      <nav className="flex gap-1 rounded-full bg-cream p-1 shadow-inner">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => onChange(tab.id)}
-            aria-current={view === tab.id ? 'page' : undefined}
-            className={`min-h-10 rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors sm:px-4 sm:text-base ${
-              view === tab.id
-                ? 'bg-pink-deep text-white shadow'
-                : 'text-ink-soft hover:bg-pink/30'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
+    <header className="flex items-center gap-3 px-3 pt-3 sm:px-5">
+      <Logo size={40} showWordmark className="[&>span]:font-display [&>span]:text-xl" />
+      <div className="hidden items-center gap-2 rounded-full border-2 border-ink/10 bg-white/70 py-1 pr-3 pl-1 sm:flex">
+        <Mascot mood={mood} size={34} scissors={false} />
+        <span className="text-sm font-medium text-ink-soft">
+          {mood === 'cheer' ? 'Yay, so cute!' : mood === 'think' ? 'Snip snip…' : "Let's make something cute"}
+        </span>
+      </div>
+      <PressButton
+        size="lg"
+        className="ml-auto"
+        onClick={onDownload}
+        disabled={downloadDisabled}
+        aria-busy={busy || undefined}
+        title={downloadDisabled ? 'Add something to your sticker first' : 'Download a PNG sticker'}
+      >
+        <DownloadIcon size={24} className="rounded-full bg-white" />
+        <span className="hidden sm:inline">Download</span>
+        <span className="sr-only sm:hidden">Download</span>
+      </PressButton>
     </header>
   )
 }

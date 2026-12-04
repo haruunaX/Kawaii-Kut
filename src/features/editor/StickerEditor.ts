@@ -2,6 +2,7 @@ import { EraserBrush, type ErasingEvent } from '@erase2d/fabric'
 import {
   ActiveSelection,
   Canvas,
+  FabricImage,
   type FabricObject,
   IText,
   PencilBrush,
@@ -14,8 +15,13 @@ import { STICKER_PROPS, type SerializedObject, reviveObjects } from './serialize
 
 /** Logical artboard size in px. */
 export const ARTBOARD = 512
-export const BRUSH_SIZES = { S: 4, M: 8, L: 14, XL: 24 } as const
-export type BrushSize = keyof typeof BRUSH_SIZES
+/** Brush size range for the slider, in artboard px. */
+export const BRUSH_MIN = 2
+export const BRUSH_MAX = 48
+/** Photos are added this wide (60% of the artboard). */
+export const PHOTO_WIDTH = Math.round(ARTBOARD * 0.6)
+const DEFAULT_INK = '#4a3540'
+const ACCENT = '#f2669b'
 export type Tool = 'select' | 'draw' | 'erase'
 
 export type StickerDoc = { version: 1; objects: SerializedObject[] }
@@ -23,9 +29,11 @@ export type StickerDoc = { version: 1; objects: SerializedObject[] }
 export type EditorState = {
   tool: Tool
   brushColor: string
-  brushSize: BrushSize
+  brushSize: number
   hasSelection: boolean
   selectionIsText: boolean
+  /** The single selected object is an uploaded photo. */
+  selectionIsPhoto: boolean
   canUndo: boolean
   canRedo: boolean
   isEmpty: boolean
@@ -35,9 +43,9 @@ export type EditorState = {
 }
 
 const CONTROL_STYLE = {
-  cornerColor: '#ff7eb6',
+  cornerColor: ACCENT,
   cornerStrokeColor: '#ffffff',
-  borderColor: '#ff7eb6',
+  borderColor: ACCENT,
   cornerStyle: 'circle' as const,
   transparentCorners: false,
   cornerSize: 14,
@@ -56,13 +64,17 @@ export class StickerEditor {
   /** Undo/redo/load run one at a time, in order. */
   private queue: Promise<void> = Promise.resolve()
   private batching = false
+  private motion = false
+  /** Objects still popping in, with the size they are growing to. */
+  private popping = new Map<FabricObject, { scaleX: number; scaleY: number }>()
   private listeners = new Set<() => void>()
   private state: EditorState = {
     tool: 'select',
-    brushColor: '#3b2f4a',
-    brushSize: 'M',
+    brushColor: DEFAULT_INK,
+    brushSize: 8,
     hasSelection: false,
     selectionIsText: false,
+    selectionIsPhoto: false,
     canUndo: false,
     canRedo: false,
     isEmpty: true,
@@ -76,8 +88,8 @@ export class StickerEditor {
       height: ARTBOARD,
       preserveObjectStacking: true,
       enableRetinaScaling: true,
-      selectionColor: 'rgba(255, 126, 182, 0.12)',
-      selectionBorderColor: '#ff7eb6',
+      selectionColor: 'rgba(242, 102, 155, 0.12)',
+      selectionBorderColor: ACCENT,
     })
     const empty = JSON.stringify(EMPTY_DOC)
     this.history = createHistory(empty)
@@ -114,13 +126,27 @@ export class StickerEditor {
 
   private syncSelection() {
     const active = this.canvas.getActiveObject()
-    this.setState({ hasSelection: !!active, selectionIsText: active instanceof IText })
+    this.setState({
+      hasSelection: !!active,
+      selectionIsText: active instanceof IText,
+      selectionIsPhoto: active instanceof FabricImage,
+    })
   }
 
   private toDoc(): StickerDoc {
-    // canvas.toObject resolves positions of objects inside a multi-selection
-    const { objects } = this.canvas.toObject(STICKER_PROPS) as { objects: SerializedObject[] }
-    return { version: 1, objects }
+    // things still popping in are saved at the size they are growing to
+    const growing = [...this.popping].map(([obj, final]) => {
+      const now = { scaleX: obj.scaleX, scaleY: obj.scaleY }
+      obj.set(final)
+      return () => obj.set(now)
+    })
+    try {
+      // canvas.toObject resolves positions of objects inside a multi-selection
+      const { objects } = this.canvas.toObject(STICKER_PROPS) as { objects: SerializedObject[] }
+      return { version: 1, objects }
+    } finally {
+      growing.forEach((restore) => restore())
+    }
   }
 
   private enqueue(run: () => Promise<void>): Promise<void> {
@@ -162,6 +188,7 @@ export class StickerEditor {
     const doc = JSON.parse(json) as StickerDoc
     this.restoring = true
     try {
+      this.popping.clear()
       this.canvas.discardActiveObject()
       this.canvas.remove(...this.canvas.getObjects())
       const objects = await reviveObjects(doc.objects)
@@ -189,11 +216,12 @@ export class StickerEditor {
     this.setState({ tool })
   }
 
-  setBrush(patch: { color?: string; size?: BrushSize }) {
-    this.setState({
-      brushColor: patch.color ?? this.state.brushColor,
-      brushSize: patch.size ?? this.state.brushSize,
-    })
+  setBrush(patch: { color?: string; size?: number }) {
+    const size =
+      patch.size === undefined
+        ? this.state.brushSize
+        : Math.min(BRUSH_MAX, Math.max(BRUSH_MIN, Math.round(patch.size)))
+    this.setState({ brushColor: patch.color ?? this.state.brushColor, brushSize: size })
     if (this.state.tool !== 'select') this.setTool(this.state.tool)
   }
 
@@ -211,7 +239,7 @@ export class StickerEditor {
   private makePencil() {
     const brush = new PencilBrush(this.canvas)
     brush.color = this.state.brushColor
-    brush.width = BRUSH_SIZES[this.state.brushSize]
+    brush.width = this.state.brushSize
     brush.strokeLineCap = 'round'
     brush.strokeLineJoin = 'round'
     return brush
@@ -219,7 +247,7 @@ export class StickerEditor {
 
   private makeEraser() {
     const eraser = new EraserBrush(this.canvas)
-    eraser.width = BRUSH_SIZES[this.state.brushSize] * 2
+    eraser.width = this.state.brushSize * 1.5
     eraser.on('end', async (e: ErasingEvent<'end'>) => {
       e.preventDefault()
       await eraser.commit(e.detail)
@@ -242,7 +270,34 @@ export class StickerEditor {
     if (this.state.tool !== 'select') this.setTool('select')
     this.canvas.add(obj)
     this.canvas.setActiveObject(obj)
+    this.popIn(obj)
     this.canvas.requestRenderAll()
+  }
+
+  /** Turn the little pop-in animation for new things on or off (off for reduced motion). */
+  setMotion(enabled: boolean) {
+    this.motion = enabled
+  }
+
+  /** Grow a just-added object from small to its size with a bounce. History already has its final size. */
+  private popIn(obj: FabricObject) {
+    if (!this.motion) return
+    const { scaleX = 1, scaleY = 1 } = obj
+    this.popping.set(obj, { scaleX, scaleY })
+    obj.set({ scaleX: scaleX * 0.2, scaleY: scaleY * 0.2 })
+    obj.animate(
+      { scaleX, scaleY },
+      {
+        duration: 350,
+        easing: util.ease.easeOutBack,
+        onChange: () => this.canvas.requestRenderAll(),
+        onComplete: () => {
+          this.popping.delete(obj)
+          obj.setCoords()
+          this.canvas.requestRenderAll()
+        },
+      },
+    )
   }
 
   async addElement(el: StickerElement) {
@@ -258,11 +313,44 @@ export class StickerEditor {
       fontFamily: 'Fredoka',
       fontWeight: 600,
       fontSize: 56,
-      fill: this.state.brushColor === '#3b2f4a' ? '#ff7eb6' : this.state.brushColor,
+      fill: this.state.brushColor === DEFAULT_INK ? ACCENT : this.state.brushColor,
     })
     this.placeAndSelect(t)
     t.enterEditing()
     t.selectAll()
+  }
+
+  /** Add an uploaded picture (a data URL), PHOTO_WIDTH wide, selected and erasable. */
+  async addImage(src: string): Promise<FabricImage> {
+    const img = await FabricImage.fromURL(src)
+    img.scaleToWidth(PHOTO_WIDTH)
+    this.placeAndSelect(img)
+    return img
+  }
+
+  /** The selected photo, if exactly one photo is selected. */
+  selectedPhoto(): FabricImage | null {
+    const active = this.canvas.getActiveObject()
+    return active instanceof FabricImage ? active : null
+  }
+
+  /**
+   * Swap a photo's pixels (e.g. for its background-removed cutout) in place: position, size,
+   * rotation, flip and any erasing stay. One undo step. Returns false (and does nothing) if the
+   * photo is no longer on the canvas, e.g. it was deleted or undone meanwhile.
+   * The eraser clip lines up because the cutout has the original's pixel size.
+   */
+  async replaceImageSource(img: FabricImage, src: string): Promise<boolean> {
+    if (!this.canvas.getObjects().includes(img)) return false
+    const { scaleX = 1, scaleY = 1, width, height } = img
+    await img.setSrc(src)
+    if (!this.canvas.getObjects().includes(img)) return false
+    // a cutout the same size keeps the same look; otherwise keep the on-canvas size
+    img.set({ scaleX: (scaleX * width) / img.width, scaleY: (scaleY * height) / img.height })
+    img.setCoords()
+    this.canvas.requestRenderAll()
+    this.snapshot()
+    return true
   }
 
   // ---- selection actions ----------------------------------------------

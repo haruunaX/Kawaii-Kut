@@ -1,18 +1,31 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mochiy+Pop+One&display=swap');
 @import 'tailwindcss';
 
-/* Kawaii Kut theme: use as bg-pink, text-ink, font-sans, etc. */
+/*
+ * Kawaii Kut theme — candy pastels with cocoa outlines and chunky "sticker" shadows.
+ * Use as bg-pink, text-ink, border-ink, shadow-chunky, font-display, etc.
+ */
 @theme {
   --font-sans: 'Fredoka', system-ui, sans-serif;
+  --font-display: 'Mochiy Pop One', 'Fredoka', system-ui, sans-serif;
 
-  --color-pink: #ffb7d5;
-  --color-pink-deep: #ff7eb6;
-  --color-mint: #b8f2e6;
-  --color-lavender: #d9c8ff;
-  --color-cream: #fff8f0;
-  --color-ink: #3b2f4a;
-  --color-ink-soft: #7a6b8a;
-  --color-peel: #e9e2f0;
+  --color-cream: #fff4f8; /* page background (blush cream) */
+  --color-ink: #4a3540; /* cocoa: outlines and text */
+  --color-ink-soft: #8e7385; /* secondary text */
+  --color-pink: #ff8fb8; /* candy pink (primary) */
+  --color-pink-deep: #f2669b;
+  --color-lavender: #c8b6ff;
+  --color-mint: #a8e6cf;
+  --color-sky: #9ed8f5;
+  --color-butter: #ffe38a;
+  --color-peach: #ffc4a3;
+  --color-peel: #f3e6ee; /* checkerboard / quiet fills */
+
+  --shadow-chunky: 0 4px 0 #4a3540;
+  --shadow-chunky-sm: 0 2px 0 #4a3540;
+  --shadow-soft: 0 10px 30px -12px rgb(74 53 64 / 0.35);
+
+  --radius-blob: 28px;
 }
 
 @layer base {
@@ -22,5 +35,20 @@
 
   button {
     @apply cursor-pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-lavender);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
