@@ -144,7 +144,7 @@ describe('loadImageFile', () => {
     expect(url).toBe('data:image/png;base64,AAA')
     expect(canvasSize).toEqual([{ width: 1600, height: 1067 }])
     expect(drawImage).toHaveBeenCalledWith(expect.any(FakeImage), 0, 0, 1600, 1067)
-    expect(HTMLCanvasElement.prototype.toDataURL).toHaveBeenCalledWith('image/png')
+    expect(HTMLCanvasElement.prototype.toDataURL).toHaveBeenCalledWith('image/webp', 0.92)
     expect(revoked).toEqual(created)
   })
 

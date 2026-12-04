@@ -65,6 +65,8 @@ export class StickerEditor {
   private queue: Promise<void> = Promise.resolve()
   private batching = false
   private motion = false
+  /** Objects still popping in, with the size they are growing to. */
+  private popping = new Map<FabricObject, { scaleX: number; scaleY: number }>()
   private listeners = new Set<() => void>()
   private state: EditorState = {
     tool: 'select',
@@ -132,9 +134,19 @@ export class StickerEditor {
   }
 
   private toDoc(): StickerDoc {
-    // canvas.toObject resolves positions of objects inside a multi-selection
-    const { objects } = this.canvas.toObject(STICKER_PROPS) as { objects: SerializedObject[] }
-    return { version: 1, objects }
+    // things still popping in are saved at the size they are growing to
+    const growing = [...this.popping].map(([obj, final]) => {
+      const now = { scaleX: obj.scaleX, scaleY: obj.scaleY }
+      obj.set(final)
+      return () => obj.set(now)
+    })
+    try {
+      // canvas.toObject resolves positions of objects inside a multi-selection
+      const { objects } = this.canvas.toObject(STICKER_PROPS) as { objects: SerializedObject[] }
+      return { version: 1, objects }
+    } finally {
+      growing.forEach((restore) => restore())
+    }
   }
 
   private enqueue(run: () => Promise<void>): Promise<void> {
@@ -176,6 +188,7 @@ export class StickerEditor {
     const doc = JSON.parse(json) as StickerDoc
     this.restoring = true
     try {
+      this.popping.clear()
       this.canvas.discardActiveObject()
       this.canvas.remove(...this.canvas.getObjects())
       const objects = await reviveObjects(doc.objects)
@@ -270,6 +283,7 @@ export class StickerEditor {
   private popIn(obj: FabricObject) {
     if (!this.motion) return
     const { scaleX = 1, scaleY = 1 } = obj
+    this.popping.set(obj, { scaleX, scaleY })
     obj.set({ scaleX: scaleX * 0.2, scaleY: scaleY * 0.2 })
     obj.animate(
       { scaleX, scaleY },
@@ -278,6 +292,7 @@ export class StickerEditor {
         easing: util.ease.easeOutBack,
         onChange: () => this.canvas.requestRenderAll(),
         onComplete: () => {
+          this.popping.delete(obj)
           obj.setCoords()
           this.canvas.requestRenderAll()
         },
@@ -321,18 +336,21 @@ export class StickerEditor {
 
   /**
    * Swap a photo's pixels (e.g. for its background-removed cutout) in place: position, size,
-   * rotation, flip and any erasing stay. One undo step. Does nothing if the photo is gone.
+   * rotation, flip and any erasing stay. One undo step. Returns false (and does nothing) if the
+   * photo is no longer on the canvas, e.g. it was deleted or undone meanwhile.
+   * The eraser clip lines up because the cutout has the original's pixel size.
    */
-  async replaceImageSource(img: FabricImage, src: string): Promise<void> {
-    if (!this.canvas.getObjects().includes(img)) return
+  async replaceImageSource(img: FabricImage, src: string): Promise<boolean> {
+    if (!this.canvas.getObjects().includes(img)) return false
     const { scaleX = 1, scaleY = 1, width, height } = img
     await img.setSrc(src)
-    if (!this.canvas.getObjects().includes(img)) return
+    if (!this.canvas.getObjects().includes(img)) return false
     // a cutout the same size keeps the same look; otherwise keep the on-canvas size
     img.set({ scaleX: (scaleX * width) / img.width, scaleY: (scaleY * height) / img.height })
     img.setCoords()
     this.canvas.requestRenderAll()
     this.snapshot()
+    return true
   }
 
   // ---- selection actions ----------------------------------------------

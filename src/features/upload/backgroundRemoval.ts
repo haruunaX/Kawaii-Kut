@@ -51,7 +51,7 @@ export async function removeBackground(
     const lib = await import('@imgly/background-removal')
     const blob = await lib.removeBackground(src, {
       model: 'isnet_quint8',
-      output: { format: 'image/png' },
+      output: { format: 'image/webp', quality: 0.92 },
       progress: onProgress ? progressAggregator(onProgress) : undefined,
     })
     const url = await blobToDataUrl(blob)

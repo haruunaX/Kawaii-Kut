@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { Mascot } from './Mascot'
 import { useMotionOK } from './useMotionOK'
 
@@ -13,6 +13,16 @@ const STRIPES =
 export function ProgressOverlay({ open, label, progress }: { open: boolean; label: string; progress: number | null }) {
   const animated = useMotionOK()
   const labelId = useId()
+  const dialogRef = useRef<HTMLDivElement>(null)
+
+  // take focus while open (so nothing behind can be pressed), give it back afterwards
+  useEffect(() => {
+    if (!open) return
+    const previous = document.activeElement as HTMLElement | null
+    dialogRef.current?.focus()
+    return () => previous?.focus?.()
+  }, [open])
+
   if (!open) return null
 
   const pct = progress === null ? null : Math.round(Math.min(100, Math.max(0, progress)))
@@ -33,11 +43,14 @@ export function ProgressOverlay({ open, label, progress }: { open: boolean; labe
         transition={{ duration: 0.2 }}
       />
       <motion.div
+        ref={dialogRef}
+        tabIndex={-1}
+        onKeyDown={(e) => e.key === 'Tab' && e.preventDefault()}
         role="dialog"
         aria-modal="true"
         aria-busy="true"
         aria-labelledby={labelId}
-        className="relative flex w-[min(92vw,340px)] flex-col items-center rounded-[28px] border-2 border-ink bg-white px-6 pt-5 pb-6 shadow-chunky"
+        className="relative flex w-[min(92vw,340px)] outline-none flex-col items-center rounded-[28px] border-2 border-ink bg-white px-6 pt-5 pb-6 shadow-chunky"
         initial={animated ? { opacity: 0, scale: 0.85, y: 12 } : false}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 420, damping: 24 }}

@@ -95,7 +95,8 @@ export async function loadImageFile(file: File, max = MAX_IMAGE_SIDE): Promise<s
       const ctx = canvas.getContext('2d')
       if (!ctx) throw new Error('No 2D canvas context')
       ctx.drawImage(img, 0, 0, size.width, size.height)
-      return canvas.toDataURL('image/png')
+      // WebP keeps transparency and is far smaller than PNG for photos (history keeps copies)
+      return canvas.toDataURL('image/webp', 0.92)
     } catch (cause) {
       throw new UploadError('decode', { cause })
     }

@@ -133,7 +133,7 @@ describe('StickerEditor', () => {
     ed.canvas.fire('object:modified', { target: img })
     const before = ed.getDoc()
 
-    await ed.replaceImageSource(img, PNG_B)
+    expect(await ed.replaceImageSource(img, PNG_B)).toBe(true)
     expect(img.getSrc()).toBe(PNG_B)
     expect([img.left, img.top, img.angle]).toEqual([120, 140, 30])
     expect(img.clipPath).toBe(clip)
@@ -149,7 +149,7 @@ describe('StickerEditor', () => {
     const ed = makeEditor()
     const img = await ed.addImage(PNG_A)
     ed.deleteSelected()
-    await ed.replaceImageSource(img, PNG_B)
+    expect(await ed.replaceImageSource(img, PNG_B)).toBe(false)
     expect(ed.canvas.getObjects()).toEqual([])
   })
 
@@ -160,5 +160,14 @@ describe('StickerEditor', () => {
     ed.canvas.setActiveObject(r)
     expect(ed.selectedPhoto()).toBeNull()
     expect(ed.getState().selectionIsPhoto).toBe(false)
+  })
+
+  it('records final sizes in history even while new things are still popping in', () => {
+    const ed = makeEditor()
+    ed.setMotion(true)
+    ed.addText('a')
+    ed.addText('b')
+    const doc = ed.getDoc()
+    expect(doc.objects.map((o) => o.scaleX)).toEqual([1, 1])
   })
 })

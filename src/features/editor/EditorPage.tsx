@@ -9,6 +9,7 @@ import type { StickerElement } from '../elements/catalog'
 import { removeBackground } from '../upload/backgroundRemoval'
 import { ACCEPT_ATTR, UploadError, imageFromClipboard, imageFromDrop, loadImageFile } from '../upload/imageFile'
 import { DieCutPreview } from './DieCutPreview'
+import { guardWindowFileDrops } from './dropGuard'
 import { ElementsPanel } from './ElementsPanel'
 import { type BorderSettings, downloadCanvas, exportSticker } from './exportSticker'
 import { fileNameFor } from './fileName'
@@ -38,14 +39,17 @@ type EditorPageProps = {
 export function EditorPage({ onHasContentChange, onReady }: EditorPageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const { editor, state } = useStickerEditor(containerRef)
+  const [bgProgress, setBgProgress] = useState<number | null | undefined>(undefined)
+  const removing = bgProgress !== undefined
+  const removingRef = useRef(false)
+  // shortcuts pause while the background is being removed
+  const { editor, state } = useStickerEditor(containerRef, !removing)
   const toast = useToast()
   const motionOK = useMotionOK()
   const [border, setBorder] = useState<BorderSettings>(DEFAULT_BORDER)
   const [busy, setBusy] = useState(false)
   const [mood, setMoodState] = useState<MascotMood>('idle')
   const moodTimer = useRef<number | undefined>(undefined)
-  const [bgProgress, setBgProgress] = useState<number | null | undefined>(undefined)
   const [dropping, setDropping] = useState(false)
   const [scale, setScale] = useState(1)
   const [tab, setTab] = useState<MobileTab>('elements')
@@ -54,6 +58,9 @@ export function EditorPage({ onHasContentChange, onReady }: EditorPageProps) {
   useEffect(() => onHasContentChange(hasContent), [hasContent, onHasContentChange])
 
   useEffect(() => editor?.setMotion(motionOK), [editor, motionOK])
+
+  // a file dropped outside the canvas must not make the browser open it (and leave the page)
+  useEffect(() => guardWindowFileDrops(), [])
 
   // ready = editor mounted and fonts loaded
   useEffect(() => {
@@ -110,6 +117,7 @@ export function EditorPage({ onHasContentChange, onReady }: EditorPageProps) {
   useEffect(() => {
     if (!editor) return
     const onPaste = (e: ClipboardEvent) => {
+      if (removingRef.current) return
       if (!shouldHandlePaste({ target: e.target, editingText: editor.isEditingText() })) return
       const file = imageFromClipboard(e)
       if (!file) return
@@ -132,18 +140,24 @@ export function EditorPage({ onHasContentChange, onReady }: EditorPageProps) {
 
   const handleRemoveBackground = async () => {
     const photo = editor?.selectedPhoto()
-    if (!editor || !photo) return
+    if (!editor || !photo || removingRef.current) return
+    removingRef.current = true
     setBgProgress(0)
     setMood('think')
     try {
       const cutout = await removeBackground(photo.getSrc(), (p) => setBgProgress(p))
-      await editor.replaceImageSource(photo, cutout)
-      toast.show('Background snipped away ✦')
-      setMood('cheer')
+      if (await editor.replaceImageSource(photo, cutout)) {
+        toast.show('Background snipped away ✦')
+        setMood('cheer')
+      } else {
+        toast.show('That photo is gone, so nothing was changed.')
+        setMood('idle')
+      }
     } catch (err) {
       toast.show(err instanceof Error ? err.message : "Couldn't remove the background.", 'error')
       setMood('idle')
     } finally {
+      removingRef.current = false
       setBgProgress(undefined)
     }
   }
@@ -287,7 +301,7 @@ export function EditorPage({ onHasContentChange, onReady }: EditorPageProps) {
       />
 
       <ProgressOverlay
-        open={bgProgress !== undefined}
+        open={removing}
         label={pct !== null && pct >= 100 ? 'Snipping out the background…' : 'Getting the scissors ready…'}
         progress={bgProgress ?? null}
       />

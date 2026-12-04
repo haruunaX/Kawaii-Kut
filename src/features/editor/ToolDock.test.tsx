@@ -28,7 +28,7 @@ const baseState: EditorState = {
   revision: 0,
 }
 
-function fakeEditor() {
+function fakeEditor(box = { left: 100, top: 200, width: 50, height: 50 }) {
   const handlers: Record<string, () => void> = {}
   return {
     setTool: vi.fn(),
@@ -42,7 +42,7 @@ function fakeEditor() {
     sendBackward: vi.fn(),
     deleteSelected: vi.fn(),
     canvas: {
-      getActiveObject: () => ({ getBoundingRect: () => ({ left: 100, top: 200, width: 50, height: 50 }) }),
+      getActiveObject: () => ({ getBoundingRect: () => box }),
       on: (name: string, fn: () => void) => (handlers[name] = fn),
       off: vi.fn(),
     },
@@ -106,5 +106,25 @@ describe('SelectionBar', () => {
     expect(p.editor.deleteSelected).toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }))
     expect(p.editor.duplicateSelected).toHaveBeenCalled()
+  })
+
+  it('sits clear of the rotate handle above the selection', () => {
+    render(<SelectionBar {...props({})} />)
+    const bar = screen.getByRole('toolbar', { name: 'Selection' })
+    // object top is 200; Fabric's rotate handle reaches 46px above it
+    expect(parseFloat(bar.style.top)).toBeLessThanOrEqual(200 - 46 - 8)
+  })
+
+  it('stays inside the canvas near its edges', () => {
+    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 300 })
+    try {
+      const p = { ...props({}), editor: fakeEditor({ left: 0, top: 200, width: 40, height: 40 }) as unknown as StickerEditor }
+      render(<SelectionBar {...p} />)
+      const bar = screen.getByRole('toolbar', { name: 'Selection' })
+      expect(parseFloat(bar.style.left)).toBeGreaterThanOrEqual(150)
+    } finally {
+      if (width) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', width)
+    }
   })
 })

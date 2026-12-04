@@ -19,7 +19,7 @@ describe('removeBackground', () => {
     const [src, config] = lib.removeBackground.mock.calls[0]
     expect(src).toBe('data:image/png;base64,AAA')
     expect(config.model).toBe('isnet_quint8')
-    expect(config.output.format).toBe('image/png')
+    expect(config.output.format).toBe('image/webp')
   })
 
   it('aggregates per-asset progress into a monotonic 0..1 fraction ending at 1', async () => {
